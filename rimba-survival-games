@@ -1,0 +1,56 @@
+{
+  "appId": "com.rimba.survival",
+  "appName": "RIMBA Survival",
+  "webDir": "client",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": true,
+      "style": "DARK"
+    }
+  }
+}
+
+{
+  "name": "rimba-survival-android",
+  "version": "1.0.0",
+  "description": "RIMBA 2D Open World Survival packaged with Capacitor for Android / Google Play Store",
+  "scripts": {
+    "start": "node server/server.js",
+    "build": "npm --prefix server install",
+    "sync:assets": "node -e \"const fs=require('fs');fs.copyFileSync('server/world.js','client/world.js');fs.copyFileSync('server/node_modules/socket.io/client-dist/socket.io.min.js','client/socket.io.min.js');\"",
+    "android:init": "npx cap add android",
+    "android:sync": "npm run sync:assets && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/screen-orientation": "^6.0.3",
+    "@capacitor/status-bar": "^6.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
+
+services:
+  - type: web
+    name: rimba-survival
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
