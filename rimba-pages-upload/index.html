@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e1714" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-512.png" />
+  <title>RIMBA — Game Browser 2D Open World Co-op Survival</title>
+  <meta name="description" content="Mainkan RIMBA gratis langsung di browser! Game survival 2D open world prosedural dengan crafting, siklus siang-malam, berburu hewan, melawan musuh malam, dan multiplayer co-op online." />
+  <meta name="keywords" content="rimba, game browser, game survival 2d, open world survival, multiplayer co-op, html5 canvas game" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:title" content="RIMBA — Game 2D Open World Co-op Survival" />
+  <meta property="og:description" content="Jelajahi alam liar prosedural bersama teman langsung dari browser tanpa download!" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="icon-512.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="gameRoot">
+    <canvas id="gameCanvas" aria-label="Rimba Survival World"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top-Left: Time, Mode & Survival Stats -->
+      <div class="hud-top-left">
+        <div class="panel time-card">
+          <div class="time-row">
+            <span id="timeIcon" class="time-icon" aria-hidden="true">☀️</span>
+            <div class="time-meta">
+              <div class="day-label" id="dayLabel">Hari 1</div>
+              <div class="phase-label" id="phaseLabel">08:00 • Pagi</div>
+            </div>
+            <span id="tempBadge" class="temp-badge warm">Hangat</span>
+          </div>
+          <div class="time-progress">
+            <div id="timeProgressFill" class="time-progress-fill"></div>
+          </div>
+          <div class="net-status-row">
+            <span id="netBadge" class="net-badge offline">Solo Offline</span>
+            <span id="playerCountLabel" class="player-count">1 Pemain</span>
+          </div>
+        </div>
+
+        <div class="panel stats-card">
+          <div class="stat-row" data-stat="hp">
+            <span class="stat-icon hp-color" aria-hidden="true">♥</span>
+            <div class="stat-track">
+              <div id="hpBar" class="stat-fill hp-fill"></div>
+            </div>
+            <span id="hpValue" class="stat-val">100</span>
+          </div>
+          <div class="stat-row" data-stat="hunger">
+            <span class="stat-icon hunger-color" aria-hidden="true">●</span>
+            <div class="stat-track">
+              <div id="hungerBar" class="stat-fill hunger-fill"></div>
+            </div>
+            <span id="hungerValue" class="stat-val">100</span>
+          </div>
+          <div class="stat-row" data-stat="stamina">
+            <span class="stat-icon stamina-color" aria-hidden="true">⚡</span>
+            <div class="stat-track">
+              <div id="staminaBar" class="stat-fill stamina-fill"></div>
+            </div>
+            <span id="staminaValue" class="stat-val">100</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Right: Minimap & Quick Buttons -->
+      <div class="hud-top-right">
+        <div class="panel minimap-card">
+          <canvas id="minimapCanvas" width="156" height="156"></canvas>
+          <span class="minimap-compass">U</span>
+          <div class="minimap-legend">
+            <span><i class="dot dot-player"></i>Anda</span>
+            <span><i class="dot dot-ally"></i>Teman</span>
+            <span><i class="dot dot-fire"></i>Api</span>
+            <span><i class="dot dot-enemy"></i>Musuh</span>
+          </div>
+        </div>
+        <div class="quick-actions">
+          <button id="btnCraft" class="hud-btn" title="Crafting (C)">
+            <span>⚒</span> Craft <kbd>C</kbd>
+          </button>
+          <button id="btnShare" class="hud-btn hidden" title="Berbagi item dekat api unggun (G)">
+            <span>🎁</span> Bagi <kbd>G</kbd>
+          </button>
+          <button id="btnMute" class="hud-btn icon-only" title="Suara (M)" aria-label="Toggle Suara">
+            <span id="muteGlyph">🔊</span>
+          </button>
+          <button id="btnPause" class="hud-btn icon-only" title="Pause (Esc)" aria-label="Pause">
+            ❚❚
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom-Left: Co-op Chat Box -->
+      <div id="chatBox" class="panel chat-box hidden">
+        <div class="chat-header">
+          <span>Obrolan Room</span>
+          <small id="chatRoomTag">rimba-1</small>
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="chatForm" class="chat-form" autocomplete="off">
+          <input id="chatInput" type="text" maxlength="140" placeholder="Tekan Enter untuk chat..." />
+          <button type="submit">Kirim</button>
+        </form>
+      </div>
+
+      <!-- Status Toast -->
+      <div id="toast" class="toast hidden"></div>
+
+      <!-- Bottom: Context Hint + Hotbar -->
+      <div class="hud-bottom">
+        <div id="contextHint" class="context-hint hidden"></div>
+        <div class="hotbar-wrap">
+          <div id="hotbar" class="hotbar" role="toolbar" aria-label="Inventory Hotbar"></div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls (auto-shown on touch devices / narrow screens) -->
+      <div id="touchControls" class="touch-controls hidden" aria-hidden="true">
+        <div id="joystickZone" class="joystick-zone">
+          <div id="joystickBase" class="joystick-base">
+            <div id="joystickKnob" class="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="touch-buttons">
+          <button id="btnTouchSprint" class="touch-btn touch-sprint" type="button" aria-label="Lari">Lari</button>
+          <button id="btnTouchAction" class="touch-btn touch-action" type="button" aria-label="Aksi">Aksi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cold/Hurt Screen Vignette -->
+    <div id="screenVignette" class="screen-vignette"></div>
+
+    <!-- Crafting Panel -->
+    <div id="craftOverlay" class="overlay modal-backdrop hidden">
+      <div class="panel modal craft-modal">
+        <div class="modal-header">
+          <div>
+            <h2>Crafting</h2>
+            <p id="campfireHint" class="subtle">Dekati api unggun untuk memanggang daging.</p>
+          </div>
+          <button id="btnCloseCraft" class="close-btn" aria-label="Tutup">&times;</button>
+        </div>
+        <div id="recipeList" class="recipe-list"></div>
+      </div>
+    </div>
+
+    <!-- Co-op Share Item Modal -->
+    <div id="shareOverlay" class="overlay modal-backdrop hidden">
+      <div class="panel modal share-modal">
+        <div class="modal-header">
+          <div>
+            <h2>Berbagi Item Co-op</h2>
+            <p class="subtle">Berikan makanan atau bahan kepada teman di dekat api unggun.</p>
+          </div>
+          <button id="btnCloseShare" class="close-btn" aria-label="Tutup">&times;</button>
+        </div>
+        <div id="shareBody" class="share-body"></div>
+      </div>
+    </div>
+
+    <!-- Main Menu & Multiplayer Lobby -->
+    <div id="mainMenu" class="overlay menu-overlay">
+      <div class="menu-card">
+        <div class="badge-top">Open World • Co-op Survival • Node.js + Socket.io</div>
+        <h1 class="game-title">RIMBA</h1>
+        <p class="game-subtitle">
+          Jelajahi alam liar prosedural bersama teman, kumpulkan sumber daya, nyalakan api unggun, dan bertahan hidup melewati malam.
+        </p>
+
+        <!-- Multiplayer Lobby Box -->
+        <div class="lobby-box">
+          <div class="lobby-title">Lobby Multiplayer Online (Co-op)</div>
+          <div class="lobby-fields">
+            <label class="field">
+              <span>Nama Pemain</span>
+              <input id="inputPlayerName" type="text" maxlength="18" placeholder="Misal: Budi" value="Penjelajah" />
+            </label>
+            <label class="field">
+              <span>Kode Room</span>
+              <input id="inputRoomCode" type="text" maxlength="20" placeholder="rimba-1" value="rimba-1" />
+            </label>
+          </div>
+          <label class="field field-server">
+            <span>URL Server (kosongkan jika buka dari server lokal)</span>
+            <input id="inputServerUrl" type="url" placeholder="Misal: https://rimba-server.onrender.com" />
+          </label>
+          <button id="btnJoinServer" class="btn btn-primary full-width">
+            Masuk Server / Gabung Room
+          </button>
+          <p id="lobbyStatus" class="lobby-status"></p>
+        </div>
+
+        <div class="divider-label"><span>atau main solo di browser</span></div>
+
+        <div class="menu-actions">
+          <button id="btnNewGame" class="btn btn-secondary">Mulai Baru (Solo)</button>
+          <button id="btnContinue" class="btn btn-secondary" disabled>
+            <span>Lanjutkan</span>
+            <small id="saveSummary">Belum ada simpanan</small>
+          </button>
+        </div>
+
+        <div class="controls-grid">
+          <div><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Gerak</div>
+          <div><kbd>Shift</kbd> Lari</div>
+          <div><kbd>E</kbd> / <kbd>Klik</kbd> Tebang / Serang / Pakai</div>
+          <div><kbd>1–0</kbd> Pilih Slot Hotbar</div>
+          <div><kbd>C</kbd> Crafting</div>
+          <div><kbd>G</kbd> Berbagi Item (Co-op)</div>
+          <div><kbd>Enter</kbd> Chat Room</div>
+          <div><kbd>Esc</kbd> Pause</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pauseMenu" class="overlay modal-backdrop hidden">
+      <div class="panel modal pause-modal">
+        <h2>Permainan Dijeda</h2>
+        <p class="subtle" id="pauseMeta">Hari 1 • Progres tersimpan otomatis</p>
+        <div class="pause-actions">
+          <button id="btnResume" class="btn btn-primary">Lanjutkan</button>
+          <button id="btnSaveNow" class="btn btn-secondary">Simpan Progres</button>
+          <button id="btnToggleMutePause" class="btn btn-secondary">Suara: Aktif</button>
+          <button id="btnRestartFromPause" class="btn btn-secondary">Mulai Ulang</button>
+          <button id="btnMainMenuFromPause" class="btn btn-ghost">Menu Utama</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Menu -->
+    <div id="gameOverMenu" class="overlay modal-backdrop hidden">
+      <div class="panel modal gameover-modal">
+        <div class="gameover-tag">Tumbang di Alam Liar</div>
+        <h2>Game Over</h2>
+        <p id="deathReason" class="subtle">Kamu gagal bertahan hidup.</p>
+        <div class="summary-grid" id="gameOverStats"></div>
+        <div class="pause-actions">
+          <button id="btnRetry" class="btn btn-primary">Main Lagi / Bangkit</button>
+          <button id="btnMainMenuFromOver" class="btn btn-ghost">Menu Utama</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Standalone bundled Socket.io client & deterministic world generator (works offline in Android WebView & Express) -->
+  <script src="./socket.io.min.js"></script>
+  <script src="./world.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

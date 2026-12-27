@@ -1,0 +1,18 @@
+{
+  "name": "RIMBA — 2D Open World Survival",
+  "short_name": "RIMBA",
+  "description": "Game survival 2D open world dengan crafting, siklus siang-malam, AI hewan & musuh, serta mode multiplayer co-op.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0e1714",
+  "theme_color": "#0e1714",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
